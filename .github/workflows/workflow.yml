@@ -1,0 +1,37 @@
+name: CI/CD Tareas Python a GHCR
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  pruebas-y-publicacion:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: 3. Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: 4. Ejecutar pruebas con Pytest
+        run: pytest -v
+
+      - name: 5. Construir imagen Docker
+        run: docker build -t ghcr.io/lionarsh/deber-tareas-ghcr:1.0.0 .
+
+      - name: 6. Login en GitHub Container Registry
+        run: echo "${{ secrets.GHCR_PATH }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: 7. Publicar imagen en GHCR
+        run: docker push ghcr.io/lionarsh/deber-tareas-ghcr:1.0.0
